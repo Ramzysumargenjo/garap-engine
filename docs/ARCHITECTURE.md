@@ -23,7 +23,7 @@ Status key: **built** = working code with tests · **adapter** = interface built
 14. Content bounty — `bounty.py` — thread/article drafts, `draft -> reviewed -> posted` manual flow. **built**
 
 ## BUG BOUNTY
-15. Program intel — `bugbounty_scope.py` — Immunefi/HackerOne/Bugcrowd/Cantina/Sherlock/Code4rena registry + filter (live, free, no passport KYC, clear max bounty). **built/adapter**
+15. Program intel — `bugbounty_scope.py` — Immunefi/HackerOne/Bugcrowd/Cantina/Sherlock/Code4rena registry + filter (live, free, no passport KYC, clear max bounty). Immunefi adapter wired to the public program payload (fee/KYC fields); other platforms remain operator adapters. **built/adapter**
 16. Scope parser — `bugbounty_scope.py` — in/out scope for domains (wildcards), contracts, repos. Out-of-scope wins; anything not positively in scope is **hard-blocked**. **built + tested**
 17. Recon — `bugbounty_hunt.py` — subfinder/amass/httpx/katana/gau/nuclei/ffuf runners, scope-checked, dry-run by default. **built**
 18. Web vuln hunter — `bugbounty_hunt.py` — JS endpoint analysis, API diff, IDOR/auth test plans using operator-owned accounts only. **built**
