@@ -30,6 +30,28 @@ def filter_programs(programs: list[Program], min_bounty_usd: float = 1000.0) -> 
     return sorted(kept, key=lambda p: (rank.get(p.competition, 2), -p.max_bounty_usd))
 
 
+def immunefi_programs_from_json(data: list[dict[str, Any]]) -> list[Program]:
+    """Convert Immunefi's public program payload to Program objects.
+
+    Fee/KYC terms come from the payload fields (isPayToSubmit,
+    payToSubmitFeeUsdc, kyc) because the fee does not appear on the info page.
+    Scope still must be read from the official program page before any audit.
+    """
+    programs: list[Program] = []
+    for item in data:
+        fee = float(item.get("payToSubmitFeeUsdc") or 0) if item.get("isPayToSubmit") else 0.0
+        programs.append(Program(
+            platform="immunefi",
+            name=str(item.get("project", "")),
+            url="https://immunefi.com" + str(item.get("url", "")),
+            max_bounty_usd=float(item.get("maxBounty") or 0),
+            live=not item.get("pausedAt"),
+            fee_usd=fee,
+            requires_kyc=bool(item.get("kyc")),
+        ))
+    return programs
+
+
 class ProgramIntel:
     """Fetchers are operator-wired per platform (official pages/APIs only).
     A program enters the pipeline only after its live status, fee/KYC terms,
@@ -47,6 +69,13 @@ class ProgramIntel:
         if fetcher is None:
             raise RuntimeError(f"{platform} fetcher not wired; wire the official source before use")
         return fetcher()
+
+    def fetch_immunefi_json(self, path: str) -> list[Program]:
+        import json
+        from pathlib import Path
+
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        return immunefi_programs_from_json(data)
 
 
 def _norm_domain(value: str) -> str:
