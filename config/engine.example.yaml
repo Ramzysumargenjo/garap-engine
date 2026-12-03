@@ -1,0 +1,22 @@
+# Copy to engine.yaml and fill operator values. Never put keys or mnemonics here.
+signer:
+  allowed_chain_ids: [11155111]        # Sepolia testnet by default
+  contract_allowlist: []               # empty + contract call = policy must be set deliberately
+  max_value_wei_per_tx: 0
+  max_value_wei_per_day: 0
+  allow_unlimited_approval: false
+chain:
+  rpc_endpoints:
+    - https://rpc.sepolia.org
+browser:
+  profile_dir: workspace/garap-engine/profiles/default
+  headless: true
+filters:
+  require_no_kyc_passport: true
+  require_zero_capital: true
+  min_bug_bounty_usd: 1000
+  min_hackathon_pool_usd: 10000
+social:
+  min_interval_seconds: 300
+  max_per_day: 10
+  require_review_before_post: true
