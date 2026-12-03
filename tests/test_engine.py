@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from garap_engine.airdrop import Project, TaskExecutor, score_project
 from garap_engine.bugbounty_hunt import ForkPoC, Recon
-from garap_engine.bugbounty_scope import Program, Scope, dedup_score, filter_programs
+from garap_engine.bugbounty_scope import Program, Scope, dedup_score, filter_programs, immunefi_programs_from_json
 from garap_engine.core.db import EngineDB
 from garap_engine.core.notifier import ApprovalGate, ApprovalRequired
 from garap_engine.core.orchestrator import Orchestrator, Task, TaskStatus
@@ -121,6 +121,19 @@ class DomainTests(unittest.TestCase):
             Program("immunefi", "Fee", "https://example.com", max_bounty_usd=50000, fee_usd=20),
         ]
         self.assertEqual([p.name for p in filter_programs(programs)], ["Good"])
+
+    def test_immunefi_adapter_reads_fee_and_kyc_fields(self):
+        data = [
+            {"project": "Free", "url": "/bug-bounty/free/information/", "maxBounty": 100000,
+             "pausedAt": None, "kyc": False, "isPayToSubmit": False, "payToSubmitFeeUsdc": None},
+            {"project": "Paid", "url": "/bug-bounty/paid/information/", "maxBounty": 100000,
+             "pausedAt": None, "kyc": False, "isPayToSubmit": True, "payToSubmitFeeUsdc": 50},
+            {"project": "Paused", "url": "/bug-bounty/paused/information/", "maxBounty": 100000,
+             "pausedAt": "2026-01-01", "kyc": False, "isPayToSubmit": False, "payToSubmitFeeUsdc": None},
+        ]
+        programs = immunefi_programs_from_json(data)
+        self.assertEqual([p.name for p in filter_programs(programs)], ["Free"])
+        self.assertEqual(programs[0].url, "https://immunefi.com/bug-bounty/free/information/")
 
     def test_airdrop_scoring_and_skip(self):
         p = Project(name="NoToken", tvl_usd=200_000_000, has_token=False)
