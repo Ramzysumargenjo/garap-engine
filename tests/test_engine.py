@@ -72,6 +72,26 @@ class SignerTests(unittest.TestCase):
             policy.check(TxIntent(chain_id=1, to="0x0000000000000000000000000000000000000001",
                                   kind="approve", metadata={"amount": 2**256 - 1}))
 
+    def test_empty_contract_allowlist_denies_contract_calls(self):
+        policy = PolicyEngine(allowed_chain_ids={1})
+        with self.assertRaises(PolicyError):
+            policy.check(TxIntent(
+                chain_id=1,
+                to="0x0000000000000000000000000000000000000001",
+                data="0x12345678",
+            ))
+
+    def test_contract_allowlist_is_case_insensitive(self):
+        policy = PolicyEngine(
+            allowed_chain_ids={1},
+            contract_allowlist={"0x00000000000000000000000000000000000000AB"},
+        )
+        policy.check(TxIntent(
+            chain_id=1,
+            to="0x00000000000000000000000000000000000000ab",
+            data="0x12345678",
+        ))
+
 
 class GuardTests(unittest.TestCase):
     def test_injection_blocked(self):
