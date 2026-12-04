@@ -64,8 +64,9 @@ class PolicyEngine:
             amount = int(intent.metadata.get("amount", 0))
             if amount >= UNLIMITED and not self.allow_unlimited_approval:
                 raise PolicyError("unlimited approval denied by policy")
-        if intent.data not in ("0x", "") and self.contract_allowlist:
-            if intent.to.lower() not in self.contract_allowlist:
+        if intent.data not in ("0x", ""):
+            allowlist = {address.lower() for address in self.contract_allowlist}
+            if intent.to.lower() not in allowlist:
                 raise PolicyError(f"contract {intent.to} not in allowlist")
         if intent.value_wei > self.max_value_wei_per_tx:
             raise PolicyError("value exceeds per-tx policy limit")
