@@ -102,6 +102,29 @@ class GuardTests(unittest.TestCase):
                                    kind="approve", data="0x095ea7b3", metadata={"amount": 2**256 - 1}))
         self.assertTrue(verdict.blocked)
 
+    def test_unlimited_approve_in_calldata_blocked_without_metadata(self):
+        spender_word = "000000000000000000000000" + "11" * 20
+        amount_word = "f" * 64
+        verdict = scan_tx(TxIntent(
+            chain_id=1, to="0x0000000000000000000000000000000000000001",
+            kind="approve", data="0x095ea7b3" + spender_word + amount_word))
+        self.assertTrue(verdict.blocked)
+
+    def test_spender_without_allowlist_is_flagged(self):
+        verdict = scan_tx(TxIntent(
+            chain_id=1, to="0x0000000000000000000000000000000000000001",
+            kind="approve", data="0x095ea7b3",
+            metadata={"amount": 100, "spender": "0x" + "22" * 20}))
+        self.assertTrue(verdict.blocked)
+
+    def test_allowlisted_spender_limited_approve_passes(self):
+        spender = "0x" + "33" * 20
+        verdict = scan_tx(TxIntent(
+            chain_id=1, to="0x0000000000000000000000000000000000000001",
+            kind="approve", data="0x095ea7b3",
+            metadata={"amount": 100, "spender": spender, "spender_allowlist": [spender]}))
+        self.assertFalse(verdict.blocked)
+
 
 class OrchestratorTests(unittest.TestCase):
     def test_retry_then_success(self):
