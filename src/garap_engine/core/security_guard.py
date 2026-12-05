@@ -50,6 +50,22 @@ def scan_text(text: str) -> GuardVerdict:
     return GuardVerdict(min(risk, 100), reasons)
 
 
+def _calldata_words(data: str) -> list[str]:
+    """32-byte words after the 4-byte selector, or [] if the data is too short."""
+    body = data[10:] if data.startswith("0x") else data[8:]
+    if len(body) % 64 != 0:
+        return []
+    return [body[i:i + 64] for i in range(0, len(body), 64)]
+
+
+def _approve_from_calldata(data: str) -> tuple[str, int] | None:
+    """(spender, amount) decoded from approve(address,uint256) calldata."""
+    words = _calldata_words(data)
+    if len(words) < 2:
+        return None
+    return "0x" + words[0][-40:], int(words[1], 16)
+
+
 def scan_tx(intent: TxIntent) -> GuardVerdict:
     reasons: list[str] = []
     risk = 0
@@ -59,8 +75,17 @@ def scan_tx(intent: TxIntent) -> GuardVerdict:
     if name:
         risk += 20
         reasons.append(f"sensitive selector {name}")
-    if intent.kind == "approve":
-        amount = int(intent.metadata.get("amount", 0))
+    # Calldata is the ground truth: caller metadata may omit or understate the
+    # approval, so the guard takes the larger of the two amounts.
+    amount = int(intent.metadata.get("amount") or 0)
+    spender = str(intent.metadata.get("spender", "")).lower()
+    if selector == "0x095ea7b3":
+        decoded = _approve_from_calldata(data)
+        if decoded is not None:
+            calldata_spender, calldata_amount = decoded
+            spender = spender or calldata_spender
+            amount = max(amount, calldata_amount)
+    if intent.kind == "approve" or selector == "0x095ea7b3":
         if amount >= UNLIMITED:
             risk += 60
             reasons.append("unlimited ERC-20 approval")
@@ -70,9 +95,8 @@ def scan_tx(intent: TxIntent) -> GuardVerdict:
     if name and name.startswith("permit"):
         risk += 40
         reasons.append("off-chain permit signature request")
-    spender = str(intent.metadata.get("spender", "")).lower()
     allowlist = {str(a).lower() for a in intent.metadata.get("spender_allowlist", [])}
-    if spender and allowlist and spender not in allowlist:
+    if spender and spender not in allowlist:
         risk += 50
         reasons.append(f"spender {spender} not in allowlist")
     return GuardVerdict(min(risk, 100), reasons)
