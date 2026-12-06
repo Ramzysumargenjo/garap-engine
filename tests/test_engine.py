@@ -125,6 +125,42 @@ class GuardTests(unittest.TestCase):
             metadata={"amount": 100, "spender": spender, "spender_allowlist": [spender]}))
         self.assertFalse(verdict.blocked)
 
+    def test_set_approval_for_all_operator_decoded_from_calldata(self):
+        operator_word = "000000000000000000000000" + "44" * 20
+        true_word = "0" * 63 + "1"
+        verdict = scan_tx(TxIntent(
+            chain_id=1, to="0x0000000000000000000000000000000000000001",
+            data="0xa22cb465" + operator_word + true_word))
+        self.assertTrue(verdict.blocked)
+        self.assertTrue(any("0x" + "44" * 20 in r for r in verdict.reasons))
+
+    def test_set_approval_for_all_false_is_a_revoke(self):
+        operator_word = "000000000000000000000000" + "44" * 20
+        false_word = "0" * 64
+        verdict = scan_tx(TxIntent(
+            chain_id=1, to="0x0000000000000000000000000000000000000001",
+            data="0xa22cb465" + operator_word + false_word))
+        self.assertFalse(verdict.blocked)
+
+    def test_permit_unlimited_value_in_calldata_blocked(self):
+        owner_word = "000000000000000000000000" + "55" * 20
+        spender_word = "000000000000000000000000" + "66" * 20
+        value_word = "f" * 64
+        verdict = scan_tx(TxIntent(
+            chain_id=1, to="0x0000000000000000000000000000000000000001",
+            data="0xd505accf" + owner_word + spender_word + value_word))
+        self.assertTrue(verdict.blocked)
+        self.assertTrue(any("unlimited" in r for r in verdict.reasons))
+
+    def test_transfer_from_calldata_blocked(self):
+        from_word = "000000000000000000000000" + "77" * 20
+        to_word = "000000000000000000000000" + "88" * 20
+        amount_word = "0" * 63 + "1"
+        verdict = scan_tx(TxIntent(
+            chain_id=1, to="0x0000000000000000000000000000000000000001",
+            data="0x23b872dd" + from_word + to_word + amount_word))
+        self.assertTrue(verdict.blocked)
+
 
 class OrchestratorTests(unittest.TestCase):
     def test_retry_then_success(self):
