@@ -36,8 +36,14 @@ DOMAIN_PROFILES = {
     "generic",
 }
 
-# A make.fun entry below this winner-pattern score is not submit-grade.
-MAKEFUN_MIN_SCORE = 0.90
+# Calibration 8 Dec 2026 (approved by user 15:54 WIB): the 0.90 self-score
+# bar is RETIRED as a submit gate. It did not predict jury rank
+# (Spearman -0.19, n=8; the same 0.93 score finished rank 18 and 1,065;
+# P(paid | score >= 0.92) = 0/7). The replacement is the comparative test:
+# blind re-score of the candidate against the finished #1 winner artifact
+# of the same kind, or proof the candidate closes a measured weakness of
+# the live entry already judged by the jury. A self-score is recorded as
+# information only and never gates a submit.
 # Execution-grade work needs strong evidence, not a merely plausible lead.
 EXECUTION_MIN_SCORE = 0.80
 
@@ -311,13 +317,20 @@ def evaluate_candidate(candidate: dict[str, Any]) -> QualityReport:
             winner_score_f = float(winner_score) if winner_score is not None else 0.0
         except (TypeError, ValueError):
             winner_score_f = 0.0
+        # Comparative test (calibration 8 Dec 2026): blind re-score vs the
+        # finished #1 winner artifact of the same kind, or proof the
+        # candidate closes a measured weakness of the live judged entry.
+        # The self-score is informational only and never gates a submit.
+        comparative_ok = _truthy(candidate, "comparative_test_passed") and _present(
+            candidate, "comparative_test_evidence"
+        )
         add(
-            "winner_pattern_score_0_9",
-            winner_score_f >= MAKEFUN_MIN_SCORE,
+            "comparative_test_passed",
+            comparative_ok,
             0.16,
-            f"winner-pattern score {winner_score_f:.2f}; submit bar is {MAKEFUN_MIN_SCORE:.2f}",
+            f"comparative test required; self-score {winner_score_f:.2f} is informational only (0.90 bar retired 8 Dec 2026)",
             hard=True,
-            directive="Dissect the finished winner pattern and revise brutally until the entry scores at least 0.90.",
+            directive="Run the comparative test (blind re-score vs the finished #1 winner artifact of the same kind, or close a measured weakness of the live judged entry) and record its evidence before submitting.",
         )
         add(
             "paid_bar_checked",
