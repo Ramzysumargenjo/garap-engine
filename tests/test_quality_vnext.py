@@ -58,20 +58,35 @@ class QualityGateTests(unittest.TestCase):
         self.assertNotEqual(report.verdict, PASS)
         self.assertIn("domain_quality_evidence", report.missing_evidence)
 
-    def test_makefun_below_0_9_is_blocked(self):
+    def test_makefun_without_comparative_test_is_blocked(self):
+        # Calibration 8 Dec 2026: a high self-score alone never passes.
         report = evaluate_candidate(base_candidate(
             domain="makefun",
-            winner_pattern_score=0.89,
+            winner_pattern_score=0.95,
             paid_bar_checked=True,
             evidence=["candidate entry"],
         ))
         self.assertEqual(report.verdict, BLOCKED)
-        self.assertIn("winner_pattern_score_0_9", report.missing_evidence)
+        self.assertIn("comparative_test_passed", report.missing_evidence)
+
+    def test_makefun_comparative_test_passes(self):
+        report = evaluate_candidate(base_candidate(
+            domain="makefun",
+            winner_pattern_score=0.89,
+            comparative_test_passed=True,
+            comparative_test_evidence="blind re-score: candidate beats finished #1 winner artifact, margin 2",
+            paid_bar_checked=True,
+            evidence=["candidate entry"],
+        ))
+        self.assertEqual(report.verdict, PASS, report.to_dict())
+        self.assertNotIn("comparative_test_passed", report.missing_evidence)
 
     def test_makefun_visual_needs_inspection(self):
         report = evaluate_candidate(base_candidate(
             domain="makefun",
             winner_pattern_score=0.95,
+            comparative_test_passed=True,
+            comparative_test_evidence="blind re-score vs #1 winner artifact",
             paid_bar_checked=True,
             visual=True,
             visual_inspected=False,
